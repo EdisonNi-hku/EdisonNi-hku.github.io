@@ -279,7 +279,13 @@ h1 {
   letter-spacing: -0.025em;
 }
 
-.h1-accent { color: var(--signal-ink); }
+.h1-accent {
+  display: block;
+  margin-top: 0.18em;
+  font-size: 0.55em;
+  line-height: 1.05;
+  color: var(--signal-ink);
+}
 
 .hero-lede {
   max-width: 54ch;

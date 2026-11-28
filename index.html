@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Jingwei Ni studies trustworthy LLMs and agents at ETH Zürich and the University of Zürich: distributional alignment to fuzzy human criteria, human-AI collaborative annotation tools, and uncertainty quantification.">
+  <meta name="description" content="Jingwei Ni studies trustworthy LLMs and agents at ETH Zürich and the University of Zürich: self-knowledge within verifiable criteria, alignment to human judgment under open texture, and the boundary between them.">
   <title>Jingwei Ni | Trustworthy AI Research</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=10">
+  <link rel="stylesheet" href="styles.css?v=11">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -33,13 +33,13 @@
       <div class="container hero-grid">
         <div class="hero-copy">
           <p class="readout hero-readout">
-            <span>Distributional alignment · Uncertainty</span>
+            <span>Self-knowledge · Open texture</span>
             <span aria-hidden="true" class="readout-div">/</span>
             <span>ETH Zürich × University of Zürich</span>
           </p>
-          <h1>Alignment <span class="h1-accent">beyond the verifiable.</span></h1>
+          <h1>Trustworthy AI <span class="h1-accent">within and beyond verifiable criteria.</span></h1>
           <p class="hero-lede">
-            People instruct agents in natural language, which leaves a fuzzy and unverifiable part. I study how to make LLMs and agents trustworthy on that part.
+            Under optimization pressure, AI can stay reliable on verifiable criteria yet lose control beyond them. I build LLMs and agents that remain trustworthy across both regimes, and at the boundary itself.
           </p>
 
           <figure class="hero-figure">
@@ -73,12 +73,12 @@
         <article class="featured-paper" data-reveal>
           <div class="featured-body">
             <p class="readout">Featured paper</p>
-            <h2><a href="https://arxiv.org/abs/2511.06209">ReProbe: Efficient Test-Time Scaling of Multi-Step Reasoning by Probing Internal States of Large Language Models</a></h2>
-            <p class="featured-authors">Jingwei Ni et al. · 2025</p>
+            <h2><a href="https://arxiv.org/abs/2610.30450">Same Beliefs, Different Policies: Learning Reusable Representations for Early Stopping in LLM Reasoning</a></h2>
+            <p class="featured-authors">Jingwei Ni et al. · 2026</p>
           </div>
           <div class="featured-meta">
-            <span class="tag tag-oral">ACL 2026 Oral</span>
-            <a class="featured-link" href="https://arxiv.org/abs/2511.06209">Read paper →</a>
+            <span class="tag">Preprint</span>
+            <a class="featured-link" href="https://arxiv.org/abs/2610.30450">Read paper →</a>
           </div>
         </article>
       </div>
@@ -101,10 +101,10 @@
             I divide my time equally between both institutions.
           </p>
           <p>
-            People instruct agents and write rubrics in natural language, which leaves a <strong>fuzzy</strong> and unverifiable part whose ground truth is a <strong>distribution</strong> of human judgments rather than a point answer. I believe that getting this part right, so that a model matches the distribution of human judgments and knows how well it knows that distribution, is key to teaching AI taste, preventing reward hacking, and aligning AI beyond the verifiable.
+            My research makes AI trustworthy in three parts. <strong>Within verifiable criteria</strong>, I improve <strong>self-knowledge</strong> (a model's knowledge about its own answers and reasoning state), so it knows when it is right or wrong. This makes models more reliable and leads to better test-time scaling control. <strong>Beyond verifiable criteria</strong>, natural-language instructions and rubrics have <strong>open texture</strong> (Waismann's term, applied to law by Hart): the part that no rule written in advance can settle, including underspecified edge cases, tacit knowledge, and reasonable disagreement. There I align models with the distribution of human judgments rather than a single label.
           </p>
           <p>
-            My PhD work covers two foundations: <strong>judgment with fuzzy criteria</strong>, evaluating and improving how LLMs handle human disagreement and building human-AI collaborative annotation tools, and <strong>uncertainty quantification</strong> that reads a model's beliefs about its own answers from its hidden states.
+            A model should also recognize <strong>the boundary</strong>: it must tell plain cases (where a written rule or program verifier fires) from open texture, and route each to the right solution. I believe this boundary is crucial, because hill-climbing only on verifiable criteria can exploit the criteria where they have open texture (i.e., reward hacking).
           </p>
         </div>
       </div>
@@ -116,27 +116,29 @@
         <div class="focus-list">
           <article class="focus-row" data-reveal>
             <div class="focus-row-head">
-              <span class="focus-tag">Fuzzy criteria · Disagreement</span>
-              <h3>Evaluating and improving how LLMs handle fuzzy criteria</h3>
+              <span class="focus-tag">Within verifiable criteria · Self-knowledge</span>
+              <h3>Knowing when an answer is right</h3>
             </div>
-            <p>LLM judges inherit the fuzzy part of a rubric, so I test models against <strong>distributions</strong> of human judgments rather than a majority label. <a href="https://aclanthology.org/2026.eacl-long.3/">Can Reasoning Help LLMs Capture Human Annotator Disagreement?</a> finds that models collapse legitimate disagreement into one overconfident answer, and that RLVR-style reasoning training makes this worse. <a href="https://aclanthology.org/2025.naacl-long.271/">DIRAS</a> learns <strong>calibrated</strong> judgments under nuanced natural-language criteria and distills them into small models.</p>
+            <p>Where correctness can be checked, models can learn to evaluate their own answers directly. <a href="https://aclanthology.org/2026.acl-long.536/">ReProbe</a> reads a frozen LLM's <strong>internal states</strong> to estimate the credibility of each reasoning step, enabling efficient verification and test-time search without a large process reward model. <a href="https://arxiv.org/abs/2610.30450">BELT</a> reads <strong>beliefs</strong> about current and future answers from the same hidden states to fit a small stopping policy, letting one probe span accuracy-cost trade-offs and transfer from math to coding and agentic tasks.</p>
           </article>
           <article class="focus-row" data-reveal>
             <div class="focus-row-head">
-              <span class="focus-tag">Fuzzy criteria · Tools</span>
-              <h3>Human-AI collaborative annotation tools</h3>
+              <span class="focus-tag">Beyond verifiable criteria · Open texture</span>
+              <h3>Aligning with human judgment where written rules run out</h3>
             </div>
-            <p>Judgment under fuzzy criteria needs people in the loop, and the tool decides where their judgment goes. <a href="https://aclanthology.org/2025.emnlp-demos.25/">Co-DETECT</a> lets an expert refine a rough codebook: it uses <strong>annotation uncertainty</strong> to surface edge cases the codebook does not cover, induces generalizable rules for them, and leaves the expert in charge of what enters the codebook. <a href="https://aclanthology.org/2024.acl-long.104/">AFaCTA</a> calibrates LLM annotators on a small human set and routes items between people and models, so validated labels scale into benchmarks.</p>
+            <p>Written guidelines settle plain cases but leave open texture, where the target is a <strong>distribution</strong> of human judgments. <a href="https://aclanthology.org/2026.eacl-long.3/">Can Reasoning Help LLMs Capture Human Annotator Disagreement?</a> shows that annotators following the same guidelines still disagree for good reasons, yet models collapse this variation into one overconfident answer, and RLVR training built for checkable answers makes it worse. <a href="https://aclanthology.org/2025.naacl-long.271/">DIRAS</a> treats a strong LLM as a proxy for human judgment on the open texture of natural-language relevance criteria, learning <strong>calibrated</strong> judgments and distilling them into smaller models.</p>
           </article>
           <article class="focus-row" data-reveal>
             <div class="focus-row-head">
-              <span class="focus-tag">Uncertainty quantification</span>
-              <h3>Reading a model's beliefs from its hidden states</h3>
+              <span class="focus-tag">At the boundary · Routing</span>
+              <h3>Telling plain cases from open texture</h3>
             </div>
-            <p>The spread of human judgments is irreducible. A model's uncertainty about that spread is not, and it is what a clarification question can resolve. <a href="https://aclanthology.org/2026.acl-long.536/">ReProbe</a> reads a frozen LLM's <strong>internal states</strong> to estimate the credibility of each reasoning step, enabling efficient verification and test-time search without a large process reward model. <a href="https://arxiv.org/abs/2610.30450">BELT</a> reads a model's <strong>beliefs</strong> about its current and future answer from the same hidden states and fits a small stopping policy on them, so one probe serves different accuracy-cost trade-offs and transfers from math to coding and agentic tasks.</p>
+            <p>A trustworthy system must know which cases its rules settle and route the rest to the right authority. <a href="https://aclanthology.org/2024.acl-long.104/">AFaCTA</a> uses LLM annotator <strong>consistency</strong> under a written definition of factual claims to separate items models can label from those requiring human experts. <a href="https://aclanthology.org/2025.emnlp-demos.25/">Co-DETECT</a> uses <strong>annotation uncertainty</strong> to surface edge cases outside a rough codebook and induces rules for them, leaving experts in charge of what enters the codebook so open texture becomes plain cases under human authority. <a href="https://arxiv.org/abs/2603.25158">Trace2Skill</a> moves this boundary for agents by writing rules after use, distilling lessons from past executions into reusable skills.</p>
           </article>
         </div>
-        <div class="focus-cta" data-reveal>
+        <!-- Research statement link: hidden until the position paper is released.
+             Remove the `hidden` attribute below to show it again. -->
+        <div class="focus-cta" data-reveal hidden>
           <a class="button secondary" href="research.html">Read the full research statement →</a>
         </div>
       </div>

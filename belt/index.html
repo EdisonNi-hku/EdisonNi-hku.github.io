@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BELT: Same Beliefs, Different Policies</title>
+<meta name="description" content="BELT learns reusable belief representations from a frozen LLM's hidden states and fits a tiny stopping policy per token price, cutting reasoning tokens without loss of accuracy.">
+<meta property="og:title" content="BELT: Same Beliefs, Different Policies">
+<meta property="og:description" content="Learning reusable representations for early stopping in LLM reasoning.">
+<meta property="og:image" content="https://edisonni-hku.github.io/belt/images/overview.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<link rel="stylesheet" href="styles.css">
+<style>
+  .belief-letter { font-family: var(--mono); font-weight: 600; color: var(--brand); font-size: 0.8rem; letter-spacing: 0.06em; text-transform: uppercase; }
+  .demo-card { display: block; border: 1px solid var(--border); border-radius: 14px; overflow: hidden; background: var(--white); box-shadow: 0 8px 30px rgba(234,88,12,0.10); text-decoration: none !important; }
+  .demo-card img { display: block; width: 100%; height: auto; }
+  .demo-card .demo-cta { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 20px; border-top: 1px solid var(--border); color: var(--text) !important; font-weight: 600; }
+  .demo-card .demo-cta span:last-child { color: var(--brand); }
+  .figure-block { margin-top: 32px; }
+  .figure-block img { display: block; width: 100%; height: auto; border-radius: 10px; background: #fff; }
+  .note-small { font-size: 0.78rem; color: var(--muted); margin-top: 10px; }
+</style>
+</head>
+<body>
+
+<!-- ============================================================
+     HERO
+     ============================================================ -->
+<section class="hero">
+  <div class="container hero-inner">
+
+    <div class="venue-badge venue-badge-accepted">
+      <i class="fa-solid fa-file-lines"></i>&nbsp; Preprint · 2026
+    </div>
+
+    <h1>
+      Same Beliefs, <span class="highlight">Different Policies</span>:<br>
+      Reusable Representations for<br>
+      Early Stopping in LLM Reasoning
+    </h1>
+
+    <p class="hero-tagline">
+      BELT learns what further reasoning could achieve, once, from a frozen LLM's
+      <strong>hidden states</strong>. Each accuracy–cost trade-off then needs only a
+      small linear policy, refitted on a CPU, or a new threshold.
+    </p>
+
+    <div class="authors">
+      <span class="author">Jingwei Ni<sup>1</sup></span>
+      <span class="author">Dmitry Abulkhanov<sup>2</sup></span>
+      <span class="author">Vladislav Smirnov<sup>2</sup></span>
+      <span class="author">Markus Leippold<sup>3</sup></span>
+      <span class="author">Elliott Ash<sup>1</sup></span>
+      <span class="author">Timothy Baldwin<sup>2,4</sup></span>
+      <span class="author">Artem Shelmanov<sup>2</sup></span>
+      <span class="author">Mrinmaya Sachan<sup>1</sup></span>
+    </div>
+    <div class="affiliations">
+      <sup>1</sup> ETH Zürich &nbsp;·&nbsp;
+      <sup>2</sup> MBZUAI &nbsp;·&nbsp;
+      <sup>3</sup> University of Zurich &nbsp;·&nbsp;
+      <sup>4</sup> The University of Melbourne
+    </div>
+
+    <div class="btn-group">
+      <a href="https://arxiv.org/abs/2610.30450" class="btn btn-primary" target="_blank">
+        <i class="fa-solid fa-file-pdf"></i> Paper
+      </a>
+      <a href="https://github.com/EdisonNi-hku/BELT" class="btn btn-outline" target="_blank">
+        <i class="fa-brands fa-github"></i> Code
+      </a>
+      <a href="https://demo.thinkbooster.ai/" class="btn btn-outline" target="_blank">
+        <i class="fa-solid fa-play"></i> Demo
+      </a>
+    </div>
+
+    <div class="checkpoint-row">
+      <span class="checkpoint-label"><i class="fa-solid fa-cube"></i> Model Checkpoints</span>
+      <div class="checkpoint-pills">
+        <a href="https://huggingface.co/JingweiNi/BELT-Qwen3-1.7B" class="checkpoint-pill" target="_blank">
+          <img src="https://huggingface.co/front/assets/huggingface_logo-noborder.svg" class="hf-logo" alt="HF"> BELT · Qwen3-1.7B
+        </a>
+        <a href="https://huggingface.co/JingweiNi/BELT-Qwen3-1.7B-ReProbeInit" class="checkpoint-pill" target="_blank">
+          <img src="https://huggingface.co/front/assets/huggingface_logo-noborder.svg" class="hf-logo" alt="HF"> BELT · Qwen3-1.7B (ReProbe-initialized)
+        </a>
+        <a href="https://huggingface.co/JingweiNi/BELT-OLMo-3-7B-Think" class="checkpoint-pill" target="_blank">
+          <img src="https://huggingface.co/front/assets/huggingface_logo-noborder.svg" class="hf-logo" alt="HF"> BELT · OLMo-3-7B-Think
+        </a>
+      </div>
+      <p style="font-size:0.75rem; color:rgba(255,255,255,0.55); margin-top:8px;">
+        OS-Pruner baselines:
+        <a href="https://huggingface.co/JingweiNi/OSP-Qwen3-1.7B" target="_blank">OSP-Qwen3-1.7B</a> ·
+        <a href="https://huggingface.co/JingweiNi/OSP-OLMo-3-7B-Think" target="_blank">OSP-OLMo-3-7B-Think</a> ·
+        <a href="https://huggingface.co/JingweiNi/OSP1-OLMo-3-7B-Think" target="_blank">OSP1-OLMo-3-7B-Think</a>
+      </p>
+    </div>
+
+    <div class="teaser">
+      <img src="images/overview.png"
+           alt="BELT overview: (a) offline traces labelled with four outcomes, (b) belief training of the BELT probe, (c) policy fitting for each token price.">
+    </div>
+    <p class="fig-caption">
+      (a) Label offline traces to supervise outcome beliefs. (b) Jointly train the BELT probe with
+      four outcome-prediction objectives. (c) Fit stopping policies on the frozen features for each token
+      price &lambda;; alternatively, fit once and vary its threshold. Both reuse one representation.
+    </p>
+
+  </div>
+</section>
+
+
+<!-- ============================================================
+     TL;DR + ABSTRACT
+     ============================================================ -->
+<section class="tldr-section">
+  <div class="container">
+
+    <div class="tldr-card">
+      <div class="label">TL;DR</div>
+      <p>
+        A small probe on a frozen LLM's hidden states predicts four outcomes of stopping now versus
+        thinking on. A linear policy on these beliefs decides when to stop. On out-of-distribution math it cuts
+        generated tokens by <strong>41%</strong> (Qwen3-1.7B) and <strong>51%</strong> (OLMo-3-7B-Think)
+        without loss of accuracy, competitive with or better than end-to-end controllers, with a probe
+        <strong>21&times; smaller</strong> than one of their checkpoints on OLMo3.
+      </p>
+    </div>
+
+    <p class="abstract-text">
+      Reasoning LLMs often continue reasoning after reaching a correct answer, wasting computation and
+      sometimes replacing it with an incorrect one. Deciding when to stop is a metareasoning problem: the
+      model must weigh what further reasoning could achieve against its cost, given what it can already
+      answer. Direct utility training learns a stopping representation at a chosen token price; supporting
+      new prices can require additional controller training. <strong>BELT</strong> (<strong>BEL</strong>ief-based
+      <strong>T</strong>ermination) separates outcome prediction from stopping control. It learns beliefs about
+      current and future answers from a frozen LLM's hidden states, then fits a linear stopping policy on the
+      frozen features. The prediction targets are independent of token price, so one probe supports different
+      accuracy–cost trade-offs through CPU policy refitting or threshold adjustment.
+    </p>
+
+  </div>
+</section>
+
+
+<!-- ============================================================
+     KEY STATS
+     ============================================================ -->
+<section class="stats-section">
+  <div class="container">
+    <div class="section-label">By the numbers</div>
+    <div class="section-title">Why BELT?</div>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-number">51<span class="stat-unit">%</span></div>
+        <div class="stat-label">Fewer generated tokens on OOD math at no accuracy loss (OLMo3; 41% on Qwen3)</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number">21<span class="stat-unit">×</span></div>
+        <div class="stat-label">Fewer parameters than one OS-Pruner checkpoint (OLMo3)</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number">55<span class="stat-unit">×</span></div>
+        <div class="stat-label">Fewer training GPU-hours than five price-specific OS-Pruner checkpoints (OLMo3)</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number">~1<span class="stat-unit">%</span></div>
+        <div class="stat-label">Added decoding time per generated token when BELT stops live</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ============================================================
+     METHOD
+     ============================================================ -->
+<section class="method-section">
+  <div class="container">
+
+    <div class="section-label">Approach</div>
+    <div class="section-title">How BELT Works</div>
+    <p class="section-subtitle">
+      Predict what answering now or continuing would bring, then decide whether that is worth the tokens.
+    </p>
+
+    <div class="pipeline">
+      <div class="pipeline-step">
+        <div class="step-icon"><i class="fa-solid fa-tags"></i></div>
+        <div class="step-num">Step 1</div>
+        <h4>Label Offline Traces</h4>
+        <p>Every few reasoning blocks, the frozen LLM is asked for its answer so far. Graded answers give four outcome labels.</p>
+      </div>
+      <div class="pipeline-step">
+        <div class="step-icon"><i class="fa-solid fa-brain"></i></div>
+        <div class="step-num">Step 2</div>
+        <h4>Belief Training</h4>
+        <p>A compact probe reads the LLM's hidden states and jointly predicts the four outcomes. Its targets do not depend on any token price.</p>
+      </div>
+      <div class="pipeline-step">
+        <div class="step-icon"><i class="fa-solid fa-sliders"></i></div>
+        <div class="step-num">Step 3</div>
+        <h4>Policy Fitting</h4>
+        <p>With the probe frozen, a linear stopping policy is fitted for a token price &lambda;, on the beliefs (BELT-B) or the probe representation (BELT-H).</p>
+      </div>
+      <div class="pipeline-step">
+        <div class="step-icon"><i class="fa-solid fa-arrows-rotate"></i></div>
+        <div class="step-num">Step 4</div>
+        <h4>Reuse Across Prices</h4>
+        <p>A new price refits only the small policy on a CPU (R), or shifts the threshold on one fitted direction (T).</p>
+      </div>
+    </div>
+
+    <div class="components-grid" style="margin-top:48px; grid-template-columns:repeat(auto-fit,minmax(200px,1fr));">
+      <div class="component-card">
+        <div class="belief-letter">Now</div>
+        <h4>Correct if we stop here?</h4>
+        <p>Whether the answer elicited at this boundary is correct.</p>
+      </div>
+      <div class="component-card">
+        <div class="belief-letter">End</div>
+        <h4>Correct at natural completion?</h4>
+        <p>Whether the answer after thinking to the end is correct.</p>
+      </div>
+      <div class="component-card">
+        <div class="belief-letter">Later</div>
+        <h4>A correct answer still ahead?</h4>
+        <p>Whether a correct answer will be available at a later boundary, even if the final answer is wrong.</p>
+      </div>
+      <div class="component-card">
+        <div class="belief-letter">Same</div>
+        <h4>Already the final answer?</h4>
+        <p>Whether stopping now preserves the natural-completion answer, whatever its correctness.</p>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+
+<!-- ============================================================
+     DEMO
+     ============================================================ -->
+<section style="background:var(--bg); padding:80px 0;">
+  <div class="container" style="max-width:900px;">
+    <div class="section-label">Interactive demo</div>
+    <div class="section-title">Watch BELT stop</div>
+    <p class="section-subtitle">
+      A recorded run of Qwen3.6-35B-A3B with BELT, served through ThinkBooster. Pick a question, see the answer
+      the model would give at each point of its thinking, and move the threshold to change where BELT stops.
+    </p>
+    <a class="demo-card" href="https://demo.thinkbooster.ai/" target="_blank" style="margin-top:28px;">
+      <img src="images/demo.jpg" alt="Demo screenshot: an AIME 2025 question with the model's answer so far at each point of its thinking, and where BELT stops.">
+      <div class="demo-cta"><span>demo.thinkbooster.ai</span><span>Open the demo →</span></div>
+    </a>
+    <p class="note-small">
+      Serve BELT with vLLM through
+      <a href="https://github.com/IINemo/thinkbooster" target="_blank">ThinkBooster</a>;
+      reproduce the paper with <a href="https://github.com/EdisonNi-hku/BELT" target="_blank">the BELT repository</a>.
+    </p>
+  </div>
+</section>
+
+
+<!-- ============================================================
+     RESULTS
+     ============================================================ -->
+<section class="results-section">
+  <div class="container">
+
+    <div class="section-label">Experiments · Token saving (%) at a 1-point accuracy tolerance</div>
+    <div class="section-title">Results at a Glance</div>
+    <p class="section-subtitle">
+      Each method's cheapest operating point within one point of natural-completion accuracy.
+      BELT is the recommended configuration: one fitted direction with price thresholds (H-T).
+      Full OSP trains one OS-Pruner checkpoint per token price (five in total); OSP-1 is a single checkpoint.
+    </p>
+
+    <div class="model-results-grid" style="margin-top:24px;">
+
+      <div class="model-result-card">
+        <div class="model-result-header">
+          <div>
+            <div class="model-name">Qwen3-1.7B</div>
+            <div class="model-meta">Math · out-of-distribution</div>
+          </div>
+        </div>
+        <div class="model-result-body">
+          <div class="comparison">
+            <div class="comparison-row"><span class="method-name">BELT</span><div class="bar-wrap"><div class="bar" style="width:72%;"></div></div><span class="val">46.0</span></div>
+            <div class="comparison-row"><span class="method-name">Full OSP</span><div class="bar-wrap"><div class="bar" style="width:71%; background:#CBD5E1;"></div></div><span class="val">45.2</span></div>
+            <div class="comparison-row"><span class="method-name">OSP-1</span><div class="bar-wrap"><div class="bar" style="width:58%; background:#E2E8F0;"></div></div><span class="val">36.9</span></div>
+            <div class="comparison-row"><span class="method-name">TC</span><div class="bar-wrap"><div class="bar" style="width:40%; background:#E2E8F0;"></div></div><span class="val">25.5</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="model-result-card">
+        <div class="model-result-header">
+          <div>
+            <div class="model-name">OLMo-3-7B-Think</div>
+            <div class="model-meta">Math · out-of-distribution</div>
+          </div>
+        </div>
+        <div class="model-result-body">
+          <div class="comparison">
+            <div class="comparison-row"><span class="method-name">BELT</span><div class="bar-wrap"><div class="bar" style="width:85%;"></div></div><span class="val">54.1</span></div>
+            <div class="comparison-row"><span class="method-name">Full OSP</span><div class="bar-wrap"><div class="bar" style="width:78%; background:#CBD5E1;"></div></div><span class="val">49.9</span></div>
+            <div class="comparison-row"><span class="method-name">OSP-1</span><div class="bar-wrap"><div class="bar" style="width:74%; background:#E2E8F0;"></div></div><span class="val">47.5</span></div>
+            <div class="comparison-row"><span class="method-name">TC</span><div class="bar-wrap"><div class="bar" style="width:46%; background:#E2E8F0;"></div></div><span class="val">29.2</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="model-result-card">
+        <div class="model-result-header">
+          <div>
+            <div class="model-name">Qwen3-1.7B</div>
+            <div class="model-meta">LiveCodeBench · transferred from math</div>
+          </div>
+        </div>
+        <div class="model-result-body">
+          <div class="comparison">
+            <div class="comparison-row"><span class="method-name">BELT</span><div class="bar-wrap"><div class="bar" style="width:60%;"></div></div><span class="val">38.3</span></div>
+            <div class="comparison-row"><span class="method-name">Full OSP</span><div class="bar-wrap"><div class="bar" style="width:60%; background:#CBD5E1;"></div></div><span class="val">38.3</span></div>
+            <div class="comparison-row"><span class="method-name">OSP-1</span><div class="bar-wrap"><div class="bar" style="width:24%; background:#E2E8F0;"></div></div><span class="val">15.3</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="model-result-card">
+        <div class="model-result-header">
+          <div>
+            <div class="model-name">K2-Horizon-MoVA-36B-A4B</div>
+            <div class="model-meta">Hard math · deployed at a 1-point target</div>
+          </div>
+        </div>
+        <div class="model-result-body">
+          <div class="comparison">
+            <div class="comparison-row"><span class="method-name">BELT-B-R</span><div class="bar-wrap"><div class="bar" style="width:77%;"></div></div><span class="val">49.5</span></div>
+            <div class="comparison-row"><span class="method-name">TC</span><div class="bar-wrap"><div class="bar" style="width:69%; background:#CBD5E1;"></div></div><span class="val">44.3</span></div>
+            <div class="comparison-row"><span class="method-name">CoDE-Stop</span><div class="bar-wrap"><div class="bar" style="width:64%; background:#E2E8F0;"></div></div><span class="val">41.0</span></div>
+            <div class="comparison-row"><span class="method-name">ROM</span><div class="bar-wrap"><div class="bar" style="width:60%; background:#E2E8F0;"></div></div><span class="val">38.1</span></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+    <p class="fig-caption" style="text-align:center; margin-top:14px;">
+      Means over three training runs (Qwen3, OLMo3) and over 20 calibration splits (K2, where OS-Pruner was not
+      trained; BELT-B-R and TC lose 0.82 points, ROM 1.00 and CoDE-Stop 1.96). Full tables in
+      <a href="https://arxiv.org/abs/2610.30450" target="_blank">the paper</a>.
+    </p>
+
+    <div class="figure-block">
+      <img src="images/frontiers.png" alt="Accuracy versus token cost frontiers on Qwen3 OOD math and LiveCodeBench Pre for BELT and the baselines.">
+    </div>
+    <p class="fig-caption" style="text-align:center; margin-top:12px;">
+      Accuracy–token cost frontiers for Qwen3 OOD math and LiveCodeBench Pre. Stars mark natural completion.
+    </p>
+
+  </div>
+</section>
+
+
+<!-- ============================================================
+     GENERALIZATION
+     ============================================================ -->
+<section style="background:var(--bg); padding:80px 0;">
+  <div class="container">
+    <div class="section-label">Generalization</div>
+    <div class="section-title">Beyond One Model and One Task</div>
+    <p class="section-subtitle">
+      Probes trained on mathematics transfer without code or agent training, and the recipe carries over to a
+      much larger reasoner.
+    </p>
+    <div class="gen-grid">
+      <div class="gen-card">
+        <div class="domain-icon icon-math"><i class="fa-solid fa-code"></i></div>
+        <h4>Coding</h4>
+        <span class="tag tag-ood">Transfer</span>
+        <p>On LiveCodeBench, the math-trained Qwen3 probe matches full OSP's one-point saving with one encoder instead of five; the OLMo3 probe saves more than OSP-1 on both splits.</p>
+      </div>
+      <div class="gen-card">
+        <div class="domain-icon icon-plan"><i class="fa-solid fa-robot"></i></div>
+        <h4>Agents</h4>
+        <span class="tag tag-ood">Transfer</span>
+        <p>An OLMo3 agent thinks before each action. In ScienceWorld every BELT family saves 85% of tokens at or above the natural score; in ALFWorld BELT is comparable to OSP-1.</p>
+      </div>
+      <div class="gen-card">
+        <div class="domain-icon icon-qa"><i class="fa-solid fa-up-right-and-down-left-from-center"></i></div>
+        <h4>A 36B Reasoner</h4>
+        <span class="tag tag-id">Scale</span>
+        <p>On K2-Horizon-MoVA-36B-A4B, BELT halves the tokens on hard math at an accuracy loss below one point, and transferred to ALFWorld it saves 28% at unchanged success.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ============================================================
+     ANALYSIS
+     ============================================================ -->
+<section style="background:var(--white); padding:80px 0;">
+  <div class="container">
+    <div class="section-label">Analysis</div>
+    <div class="section-title">Same Beliefs, Different Policies</div>
+    <p class="section-subtitle">
+      Refitting for a new price reuses the same four beliefs and reweights them. At low prices the policy rarely
+      stops; as the price rises, weight moves to <em>Same</em> (positive) and <em>End</em> (negative), so the
+      policy stops where finishing the trace is not expected to improve the current answer.
+    </p>
+    <div class="figure-block">
+      <img src="images/belief_roles.png" alt="Normalized BELT-B-R policy weights across token prices, and mean stop probability over the Now-End belief plane at a low and a high price.">
+    </div>
+    <p class="fig-caption" style="text-align:center; margin-top:12px;">
+      (a) Policy input weights across token prices &lambda; (mean and SD over three probe runs). (b, c) Mean stop
+      probability over the standardized <em>Now</em>–<em>End</em> plane at a low and a high price.
+    </p>
+  </div>
+</section>
+
+
+<!-- ============================================================
+     EFFICIENCY
+     ============================================================ -->
+<section class="table-section">
+  <div class="container">
+    <div class="section-label">Efficiency</div>
+    <div class="section-title">BELT vs. OS-Pruner</div>
+    <p class="section-subtitle">
+      One price-independent probe instead of one end-to-end checkpoint per price.
+    </p>
+    <table class="comparison-table">
+      <thead>
+        <tr>
+          <th></th>
+          <th>Parameters (Qwen3 / OLMo3)</th>
+          <th>Inference FLOPs per token (Qwen3)</th>
+          <th>Training for five prices (OLMo3, GH200)</th>
+          <th>A new token price</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>OS-Pruner (full OSP)</td>
+          <td>101M / 405M per checkpoint</td>
+          <td>347.6M</td>
+          <td>~534 GPU-hours</td>
+          <td>Train a new checkpoint</td>
+        </tr>
+        <tr class="highlight-row">
+          <td><strong>BELT</strong> <span class="badge-ours">ours</span></td>
+          <td><strong>16M / 19M</strong>, shared by all prices</td>
+          <td><strong>85.5M</strong></td>
+          <td><strong>~10 GPU-hours</strong></td>
+          <td>Refit 6 or 769 weights on a CPU, or move a threshold</td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="note-small" style="text-align:center;">
+      Live inside Qwen3's decoding loop (batch size 1, one RTX 4090), BELT adds 0.99% to the time per generated
+      token, and a 24.1% reduction in generated tokens gives a 23.3% reduction in wall-clock time.
+    </p>
+  </div>
+</section>
+
+
+<!-- ============================================================
+     BIBTEX
+     ============================================================ -->
+<section class="bibtex-section">
+  <div class="container" style="max-width:780px;">
+
+    <div class="cite-paper-card">
+      <div class="cite-paper-badge">
+        <i class="fa-solid fa-file-lines"></i> Preprint · 2026
+      </div>
+      <div class="cite-paper-title">
+        Same Beliefs, Different Policies: Learning Reusable Representations<br>for Early Stopping in LLM Reasoning
+      </div>
+      <div class="cite-paper-authors">
+        Jingwei Ni, Dmitry Abulkhanov, Vladislav Smirnov, Markus Leippold,
+        Elliott Ash, Timothy Baldwin, Artem Shelmanov, Mrinmaya Sachan
+      </div>
+      <div class="cite-paper-links">
+        <a href="https://arxiv.org/abs/2610.30450" target="_blank"><i class="fa-solid fa-file-pdf"></i> arXiv:2610.30450</a>
+        <a href="https://github.com/EdisonNi-hku/BELT" target="_blank"><i class="fa-brands fa-github"></i> Code</a>
+        <a href="https://demo.thinkbooster.ai/" target="_blank"><i class="fa-solid fa-play"></i> Demo</a>
+      </div>
+    </div>
+
+    <div class="bibtex-label">
+      <i class="fa-solid fa-quote-left"></i> BibTeX
+      <button class="copy-btn" onclick="
+        navigator.clipboard.writeText(document.getElementById('bibtex').innerText);
+        this.textContent='✓ Copied';
+        setTimeout(()=>this.textContent='Copy',1800);
+      ">Copy</button>
+    </div>
+    <div class="bibtex-block">
+      <pre id="bibtex">@article{ni2026belt,
+  title   = {Same Beliefs, Different Policies: Learning Reusable
+             Representations for Early Stopping in LLM Reasoning},
+  author  = {Ni, Jingwei and Abulkhanov, Dmitry and Smirnov, Vladislav and
+             Leippold, Markus and Ash, Elliott and Baldwin, Timothy and
+             Shelmanov, Artem and Sachan, Mrinmaya},
+  journal = {arXiv preprint arXiv:2610.30450},
+  year    = {2026}
+}</pre>
+    </div>
+
+  </div>
+</section>
+
+<footer>
+  <p>
+    BELT · ETH Zürich, MBZUAI, University of Zurich, The University of Melbourne ·
+    <a href="https://arxiv.org/abs/2610.30450" target="_blank">arXiv:2610.30450</a> ·
+    <a href="../">Jingwei Ni</a> ·
+    <a href="../reprobe/">ReProbe</a>
+  </p>
+  <p style="margin-top:8px; font-size:0.75rem; opacity:0.6;">
+    Page layout adapted from the ReProbe project page.
+  </p>
+</footer>
+
+</body>
+</html>
